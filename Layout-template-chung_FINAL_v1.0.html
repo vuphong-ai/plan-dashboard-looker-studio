@@ -633,5 +633,1123 @@ if ("IntersectionObserver" in window){
 }
 })();
 </script>
+
+<style>
+/* ---------- Hệ thống Nhận xét & Ghim góp ý (Cloudflare D1) ---------- */
+.canvas{position:relative}
+.card{position:relative;transition:box-shadow .22s ease,border-color .22s ease}
+.card.cmt-flash{box-shadow:0 0 0 3px rgba(39,106,230,.35),0 8px 24px rgba(20,33,90,.12)!important;border-color:var(--blue)!important}
+.card-h-right{display:inline-flex;align-items:center;gap:6px;flex:none;margin-left:auto}
+.cmt-card-btn{
+  display:inline-flex;align-items:center;gap:4px;border:1px solid transparent;background:transparent;
+  color:var(--faint);border-radius:999px;padding:2px 7px;font:600 11.5px/1.3 var(--fb);cursor:pointer;
+  opacity:0;transition:opacity .15s ease,background .15s ease,color .15s ease,border-color .15s ease;
+}
+.card:hover .cmt-card-btn,.cmt-card-btn:focus-visible,.cmt-card-btn.has-c{opacity:1}
+.cmt-card-btn:hover{background:var(--tint);color:var(--blue-d);border-color:var(--line2)}
+.cmt-card-btn.has-c{background:var(--tint2);color:var(--blue-d);border-color:#BBD0FA}
+.cmt-card-btn.has-c:hover{background:var(--blue);color:#fff;border-color:var(--blue)}
+.cmt-card-btn svg{width:13px;height:13px;flex:none}
+
+/* Nút trên thanh điều hướng sticky */
+.cmt-nav-tools{display:inline-flex;align-items:center;gap:6px;flex:none;margin-left:10px}
+.cmt-nav-btn{
+  display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);background:var(--paper);
+  color:var(--navy);border-radius:9px;padding:6px 11px;font:600 12.5px/1.2 var(--fb);cursor:pointer;
+  white-space:nowrap;transition:all .15s ease;
+}
+.cmt-nav-btn:hover{background:var(--tint);border-color:var(--blue)}
+.cmt-nav-btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.cmt-nav-btn.primary:hover{background:var(--blue-d);border-color:var(--blue-d)}
+.cmt-nav-btn.active{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:0 0 0 3px rgba(39,106,230,.22)}
+.cmt-badge{
+  display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;
+  border-radius:999px;font:700 11px/1 var(--fb);background:rgba(255,255,255,.22);color:#fff;
+  font-variant-numeric:tabular-nums;
+}
+.cmt-nav-btn:not(.primary) .cmt-badge{background:var(--tint2);color:var(--blue-d)}
+
+/* Chế độ ghim điểm (Pin Mode) */
+body.cmt-pin-mode .canvas{cursor:crosshair!important;box-shadow:0 0 0 2px rgba(39,106,230,.35)}
+body.cmt-pin-mode .canvas *{cursor:crosshair!important}
+#cmtPinBanner{
+  position:fixed;top:54px;left:50%;transform:translateX(-50%);z-index:75;
+  display:none;align-items:center;gap:10px;background:var(--navy);color:#fff;
+  padding:8px 14px;border-radius:999px;font:500 12.5px/1.3 var(--fb);
+  box-shadow:0 10px 28px rgba(20,33,90,.28);max-width:calc(100vw - 24px);
+}
+body.cmt-pin-mode #cmtPinBanner{display:inline-flex}
+#cmtPinBanner button{
+  border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:999px;
+  padding:3px 10px;font:600 12px var(--fb);cursor:pointer;
+}
+#cmtPinBanner button:hover{background:rgba(255,255,255,.3)}
+
+/* Chấm Pin trên canvas */
+.cmt-pin{
+  position:absolute;z-index:16;transform:translate(-50%,-50%);
+  width:28px;height:28px;border-radius:50% 50% 50% 4px;transform-origin:center;
+  background:var(--blue);color:#fff;border:2px solid #fff;
+  box-shadow:0 4px 12px rgba(20,33,90,.28);
+  display:grid;place-items:center;font:700 11.5px/1 var(--fd);cursor:pointer;
+  transition:transform .15s ease,background .15s ease,opacity .15s ease;
+}
+.cmt-pin:hover,.cmt-pin.active{transform:translate(-50%,-50%) scale(1.16);z-index:18;background:var(--navy)}
+.cmt-pin.boss{background:#76449A}
+.cmt-pin.resolved{background:var(--good);opacity:.65}
+.cmt-pin.resolved:hover{opacity:1}
+.cmt-pin.draft{background:#eb6834;animation:cmtPulse 1.2s infinite}
+@keyframes cmtPulse{0%,100%{box-shadow:0 0 0 0 rgba(235,104,52,.5)}50%{box-shadow:0 0 0 9px rgba(235,104,52,0)}}
+
+/* Popover tạo pin nhanh */
+#cmtPinPop{
+  position:fixed;z-index:85;width:320px;max-width:calc(100vw - 24px);
+  background:var(--paper);border:1px solid var(--line2);border-radius:14px;
+  box-shadow:0 16px 40px rgba(20,33,90,.22);padding:14px;display:none;
+}
+#cmtPinPop.open{display:block}
+.cmt-pop-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.cmt-pop-t{font:700 13px/1.3 var(--fd);color:var(--navy)}
+.cmt-pop-sub{font-size:11.5px;color:var(--muted);margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Nút nổi góc phải dưới */
+#cmtFab{
+  position:fixed;right:20px;bottom:20px;z-index:60;
+  display:inline-flex;align-items:center;gap:8px;border:0;
+  background:var(--navy);color:#fff;border-radius:999px;padding:11px 16px;
+  font:600 13.5px/1 var(--fb);cursor:pointer;
+  box-shadow:0 10px 26px rgba(20,33,90,.28);transition:transform .16s ease,background .16s ease;
+}
+#cmtFab:hover{background:var(--blue);transform:translateY(-2px)}
+#cmtFab .cmt-badge{background:var(--blue);color:#fff}
+#cmtFab:hover .cmt-badge{background:rgba(255,255,255,.25)}
+body.cmt-drawer-open #cmtFab{opacity:0;pointer-events:none}
+
+/* Backdrop & Slide-over Drawer */
+#cmtBackdrop{
+  position:fixed;inset:0;z-index:78;background:rgba(20,27,51,.22);backdrop-filter:blur(2px);
+  opacity:0;pointer-events:none;transition:opacity .2s ease;
+}
+body.cmt-drawer-open #cmtBackdrop{opacity:1;pointer-events:auto}
+#cmtDrawer{
+  position:fixed;top:0;right:0;bottom:0;z-index:80;width:430px;max-width:100vw;
+  background:var(--bg);border-left:1px solid var(--line2);
+  box-shadow:-12px 0 36px rgba(20,33,90,.16);
+  display:flex;flex-direction:column;transform:translateX(102%);transition:transform .24s cubic-bezier(.22,1,.36,1);
+}
+body.cmt-drawer-open #cmtDrawer{transform:translateX(0)}
+
+.cmt-dh{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:14px 16px;background:var(--navy);color:#fff;flex:none;
+}
+.cmt-dh h3{color:#fff;font:700 15.5px/1.2 var(--fd);margin:0}
+.cmt-dh-sub{font-size:11.5px;opacity:.76;margin-top:2px}
+.cmt-dh-acts{display:flex;align-items:center;gap:4px}
+.cmt-icon-btn{
+  border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:8px;
+  width:30px;height:30px;display:grid;place-items:center;cursor:pointer;font-size:14px;
+  transition:background .15s ease;
+}
+.cmt-icon-btn:hover{background:rgba(255,255,255,.26)}
+
+/* Danh tính người dùng */
+.cmt-userbar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:9px 16px;background:var(--paper);border-bottom:1px solid var(--line);font-size:12.5px;flex:none;
+}
+.cmt-userbar b{color:var(--navy)}
+.cmt-link-btn{
+  border:0;background:none;color:var(--blue-d);font:600 12px var(--fb);cursor:pointer;padding:2px 4px;
+}
+.cmt-link-btn:hover{text-decoration:underline}
+.cmt-user-form{
+  padding:10px 16px;background:var(--tint);border-bottom:1px solid var(--line);
+  display:none;flex-direction:column;gap:8px;flex:none;
+}
+.cmt-user-form.open{display:flex}
+.cmt-row{display:flex;gap:6px;align-items:center}
+.cmt-input,.cmt-textarea,.cmt-select{
+  width:100%;border:1px solid var(--line2);background:var(--paper);color:var(--ink);
+  border-radius:9px;padding:7px 10px;font:400 13px/1.45 var(--fb);outline:none;
+  transition:border-color .15s ease,box-shadow .15s ease;
+}
+.cmt-input:focus,.cmt-textarea:focus,.cmt-select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(39,106,230,.14)}
+.cmt-textarea{resize:vertical;min-height:68px}
+.cmt-roles{display:flex;flex-wrap:wrap;gap:5px}
+.cmt-role-chip{
+  border:1px solid var(--line2);background:var(--paper);color:var(--muted);
+  border-radius:999px;padding:3px 9px;font:600 11.5px var(--fb);cursor:pointer;
+}
+.cmt-role-chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+
+/* Bộ lọc */
+.cmt-filters{
+  display:flex;flex-direction:column;gap:8px;padding:10px 16px;
+  background:var(--paper);border-bottom:1px solid var(--line);flex:none;
+}
+.cmt-tabs{display:flex;gap:4px;background:var(--tint);padding:3px;border-radius:9px}
+.cmt-tabs button{
+  flex:1;border:0;background:transparent;color:var(--muted);border-radius:7px;
+  padding:5px 8px;font:600 12px var(--fb);cursor:pointer;
+}
+.cmt-tabs button.on{background:var(--paper);color:var(--navy);box-shadow:0 1px 3px rgba(20,33,90,.1)}
+
+/* Form tạo comment trong drawer */
+.cmt-compose{
+  padding:12px 16px;background:var(--paper);border-bottom:1px solid var(--line);flex:none;
+}
+.cmt-target-pill{
+  display:inline-flex;align-items:center;gap:6px;background:var(--tint2);color:var(--navy);
+  border-radius:999px;padding:3px 10px;font:600 11.5px/1.3 var(--fb);margin-bottom:8px;max-width:100%;
+}
+.cmt-target-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmt-target-pill button{
+  border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 2px;line-height:1;
+}
+.cmt-compose-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.cmt-hint{font-size:11.5px;color:var(--muted)}
+.cmt-btn{
+  border:1px solid var(--line2);background:var(--paper);color:var(--ink);
+  border-radius:9px;padding:6px 12px;font:600 12.5px/1.2 var(--fb);cursor:pointer;
+}
+.cmt-btn:hover{background:var(--tint)}
+.cmt-btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.cmt-btn.primary:hover{background:var(--blue-d)}
+.cmt-btn:disabled{opacity:.55;cursor:not-allowed}
+
+/* Danh sách comment */
+.cmt-list{flex:1;overflow-y:auto;padding:12px 16px 24px;display:flex;flex-direction:column;gap:10px}
+.cmt-empty{
+  text-align:center;padding:32px 18px;color:var(--muted);background:var(--paper);
+  border:1px dashed var(--line2);border-radius:12px;font-size:13px;
+}
+.cmt-empty b{display:block;color:var(--navy);margin-bottom:4px;font-size:14px}
+
+.cmt-item{
+  background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 13px;
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+.cmt-item.focused{border-color:var(--blue);box-shadow:0 0 0 3px rgba(39,106,230,.15)}
+.cmt-item.resolved{opacity:.72;background:#FAFBFD}
+.cmt-item-top{display:flex;align-items:flex-start;gap:9px}
+.cmt-av{
+  width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;
+  font:700 12px/1 var(--fd);color:#fff;background:var(--blue);
+}
+.cmt-av.boss{background:#76449A}
+.cmt-meta{flex:1;min-width:0}
+.cmt-author-line{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.cmt-author{font:700 13px/1.2 var(--fb);color:var(--navy)}
+.cmt-role-tag{
+  font:600 10.5px/1.2 var(--fb);padding:2px 6px;border-radius:999px;
+  background:var(--tint2);color:var(--blue-d);
+}
+.cmt-role-tag.boss{background:var(--lead-t);color:var(--lead)}
+.cmt-time{font-size:11.5px;color:var(--faint);margin-left:auto;white-space:nowrap}
+.cmt-loc{
+  display:inline-flex;align-items:center;gap:4px;margin-top:4px;border:0;
+  background:var(--tint);color:var(--blue-d);border-radius:6px;padding:2px 7px;
+  font:600 11.5px/1.3 var(--fb);cursor:pointer;max-width:100%;text-align:left;
+}
+.cmt-loc:hover{background:var(--tint2)}
+.cmt-loc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmt-pin-num{
+  display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;
+  border-radius:999px;background:var(--blue);color:#fff;font-size:10px;font-weight:700;
+}
+.cmt-body{margin:8px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+.cmt-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:9px;padding-top:8px;border-top:1px solid var(--tint)}
+.cmt-act{
+  border:0;background:none;color:var(--muted);font:600 11.5px var(--fb);cursor:pointer;padding:0;
+  display:inline-flex;align-items:center;gap:4px;
+}
+.cmt-act:hover{color:var(--navy)}
+.cmt-act.ok{color:var(--good-x)}
+.cmt-act.del:hover{color:var(--bad-x)}
+
+.cmt-replies{margin-top:9px;padding-left:12px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.cmt-reply{background:var(--tint);border-radius:9px;padding:8px 10px}
+.cmt-reply .cmt-body{font-size:13px;margin-top:4px}
+.cmt-reply-box,.cmt-edit-box{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+
+/* Toast thông báo */
+#cmtToast{
+  position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);z-index:95;
+  background:var(--navy);color:#fff;padding:9px 16px;border-radius:999px;
+  font:500 13px/1.3 var(--fb);box-shadow:0 10px 26px rgba(20,33,90,.28);
+  opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;
+}
+#cmtToast.show{opacity:1;transform:translate(-50%,0)}
+#cmtToast.err{background:var(--bad-x)}
+
+/* Banner hướng dẫn nhỏ gọn trên đầu báo cáo */
+.cmt-guide-bar{
+  margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--tint);
+  border:1px solid #C9DAFB;display:flex;flex-wrap:wrap;align-items:center;
+  justify-content:space-between;gap:8px 12px;font-size:13px;color:var(--navy);max-width:800px;
+}
+.cmt-guide-bar button{
+  border:0;background:var(--blue);color:#fff;border-radius:8px;padding:5px 11px;
+  font:600 12.5px var(--fb);cursor:pointer;white-space:nowrap;
+}
+.cmt-guide-bar button:hover{background:var(--blue-d)}
+
+@media (max-width:720px){
+  #cmtDrawer{width:100vw}
+  .cmt-nav-tools{margin-left:6px}
+  .cmt-card-btn{opacity:1}
+}
+@media print{
+  .cmt-nav-tools,.cmt-card-btn,.cmt-pin,#cmtFab,#cmtDrawer,#cmtBackdrop,#cmtPinBanner,#cmtPinPop,#cmtToast,.cmt-guide-bar{display:none!important}
+}
+</style>
+
+<div id="cmtPinBanner" role="status">
+  <span>📌 Nhấp vào bất kỳ vị trí nào trên trang báo cáo để ghim nhận xét</span>
+  <button type="button" id="cmtExitPin">Xong (Esc)</button>
+</div>
+
+<div id="cmtPinPop" role="dialog" aria-label="Ghim nhận xét">
+  <div class="cmt-pop-h">
+    <span class="cmt-pop-t">📌 Ghim nhận xét tại đây</span>
+    <button type="button" class="cmt-link-btn" id="cmtPinCancel">Đóng</button>
+  </div>
+  <div class="cmt-pop-sub" id="cmtPinLoc"></div>
+  <div id="cmtPinWho" style="display:none;margin-bottom:8px">
+    <input class="cmt-input" id="cmtPinAuthor" placeholder="Tên của bạn (VD: Sếp / Vũ Phong)" maxlength="80">
+  </div>
+  <textarea class="cmt-textarea" id="cmtPinBody" placeholder="Nhập góp ý cho vị trí này..." rows="3" maxlength="4000"></textarea>
+  <div class="cmt-compose-foot">
+    <span class="cmt-hint">Ctrl/⌘ + Enter để gửi</span>
+    <button type="button" class="cmt-btn primary" id="cmtPinSubmit">Gửi ghim</button>
+  </div>
+</div>
+
+<button type="button" id="cmtFab" aria-label="Mở khung nhận xét">
+  <span>💬 Nhận xét</span>
+  <span class="cmt-badge" id="cmtFabCount">0</span>
+</button>
+
+<div id="cmtBackdrop"></div>
+
+<aside id="cmtDrawer" aria-label="Khung nhận xét & góp ý">
+  <div class="cmt-dh">
+    <div>
+      <h3>Nhận xét &amp; Góp ý</h3>
+      <div class="cmt-dh-sub" id="cmtSyncStat">Đang tải dữ liệu...</div>
+    </div>
+    <div class="cmt-dh-acts">
+      <button type="button" class="cmt-icon-btn" id="cmtRefreshBtn" title="Làm mới nhận xét">↻</button>
+      <button type="button" class="cmt-icon-btn" id="cmtExportBtn" title="Copy toàn bộ nhận xét (Markdown)">📋</button>
+      <button type="button" class="cmt-icon-btn" id="cmtCloseBtn" title="Đóng">✕</button>
+    </div>
+  </div>
+
+  <div class="cmt-userbar">
+    <span id="cmtUserDisp">Chưa nhập tên người góp ý</span>
+    <button type="button" class="cmt-link-btn" id="cmtEditUserBtn">Đổi tên</button>
+  </div>
+
+  <div class="cmt-user-form" id="cmtUserForm">
+    <div class="cmt-row">
+      <input class="cmt-input" id="cmtNameIn" placeholder="Nhập tên của bạn (VD: Anh Nam / Vũ Phong)" maxlength="80">
+      <button type="button" class="cmt-btn primary" id="cmtSaveUserBtn" style="flex:none">Lưu</button>
+    </div>
+    <div class="cmt-roles" id="cmtRoleChips">
+      <button type="button" class="cmt-role-chip" data-role="Sếp / BGĐ">Sếp / BGĐ</button>
+      <button type="button" class="cmt-role-chip" data-role="SEO Lead">SEO Lead</button>
+      <button type="button" class="cmt-role-chip" data-role="Team">Team</button>
+      <button type="button" class="cmt-role-chip" data-role="">Không gắn nhãn</button>
+    </div>
+  </div>
+
+  <div class="cmt-filters">
+    <div class="cmt-tabs" id="cmtStatusTabs">
+      <button type="button" class="on" data-st="open">Đang mở (<span id="cmtCntOpen">0</span>)</button>
+      <button type="button" data-st="resolved">Đã xử lý (<span id="cmtCntDone">0</span>)</button>
+      <button type="button" data-st="all">Tất cả (<span id="cmtCntAll">0</span>)</button>
+    </div>
+    <div class="cmt-row">
+      <select class="cmt-select" id="cmtPageFilter" aria-label="Lọc theo trang">
+        <option value="all">Tất cả các trang</option>
+        <option value="general">Nhận xét chung</option>
+      </select>
+      <button type="button" class="cmt-btn" id="cmtDrawerPinBtn" style="flex:none" title="Chấm ghim trực tiếp lên báo cáo">📌 Ghim</button>
+    </div>
+  </div>
+
+  <div class="cmt-compose">
+    <div class="cmt-target-pill" id="cmtTargetPill">
+      <span id="cmtTargetText">Nhận xét chung toàn báo cáo</span>
+      <button type="button" id="cmtClearTarget" title="Chuyển về nhận xét chung" style="display:none">✕</button>
+    </div>
+    <textarea class="cmt-textarea" id="cmtNewBody" placeholder="Viết góp ý cho phần này (được lưu tự động lên cloud)..." rows="3" maxlength="4000"></textarea>
+    <div class="cmt-compose-foot">
+      <span class="cmt-hint">Ctrl/⌘ + Enter để gửi</span>
+      <button type="button" class="cmt-btn primary" id="cmtSendBtn">Gửi nhận xét</button>
+    </div>
+  </div>
+
+  <div class="cmt-list" id="cmtList"></div>
+</aside>
+
+<div id="cmtToast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  const API_BASE = "https://dashboard-comments-api.gtvseo-dopamine.workers.dev";
+  const DOC_ID = "layout-template-chung-final-v1.0";
+  const USER_KEY = "gtv_dashboard_cmt_user_v1";
+
+  const PAGE_META = {};
+  const CARD_META = {};
+  let comments = [];
+  let statusFilter = "open";
+  let pageFilter = "all";
+  let composeTarget = { page_id: "general", page_label: "Nhận xét chung", target_id: "", target_label: "" };
+  let pinMode = false;
+  let pendingPin = null;
+  let activeFocusId = null;
+  let loading = false;
+
+  // Helpers
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+  let toastTimer = null;
+  function toast(msg, isErr){
+    const el = $("cmtToast");
+    el.textContent = msg;
+    el.className = "show" + (isErr ? " err" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = ""; }, 2800);
+  }
+
+  function loadUser(){
+    try { return JSON.parse(localStorage.getItem(USER_KEY) || "null") || { name: "", role: "" }; }
+    catch { return { name: "", role: "" }; }
+  }
+  function saveUser(u){
+    try { localStorage.setItem(USER_KEY, JSON.stringify(u)); } catch {}
+    renderUserBar();
+  }
+  let user = loadUser();
+
+  function renderUserBar(){
+    const disp = $("cmtUserDisp");
+    if (user.name) {
+      disp.innerHTML = 'Đang góp ý: <b>' + esc(user.name) + '</b>' + (user.role ? ' <span class="cmt-role-tag' + (isBoss(user.role) ? ' boss' : '') + '">' + esc(user.role) + '</span>' : '');
+      $("cmtEditUserBtn").textContent = "Đổi tên";
+    } else {
+      disp.textContent = "Nhập tên để bắt đầu góp ý (không cần đăng nhập)";
+      $("cmtEditUserBtn").textContent = "Nhập tên";
+    }
+    $("cmtNameIn").value = user.name || "";
+    document.querySelectorAll("#cmtRoleChips .cmt-role-chip").forEach(b => {
+      b.classList.toggle("on", (b.dataset.role || "") === (user.role || ""));
+    });
+  }
+
+  function isBoss(role){
+    return /sếp|bgđ|giám đốc|ceo|director|boss/i.test(role || "");
+  }
+
+  function initials(name){
+    const parts = (name || "?").trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function fmtTime(iso){
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    const diff = (Date.now() - d.getTime()) / 1000;
+    if (diff < 45) return "Vừa xong";
+    if (diff < 3600) return Math.floor(diff / 60) + " phút trước";
+    if (diff < 86400) return Math.floor(diff / 3600) + " giờ trước";
+    const pad = n => String(n).padStart(2, "0");
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  // 1. Gắn hướng dẫn nhỏ gọn trên đầu báo cáo + nút vào thanh .pagenav + nút 💬 trên từng .card
+  function setupAnchors(){
+    const notice = document.querySelector(".intro .notice");
+    if (notice) {
+      const bar = document.createElement("div");
+      bar.className = "cmt-guide-bar";
+      bar.innerHTML = '<span>💬 <b>Chế độ duyệt &amp; góp ý trực tiếp:</b> Bấm <b>💬</b> trên bất kỳ thẻ nào hoặc chọn <b>📌 Ghim nhận xét</b> để chấm điểm trực tiếp. Mọi góp ý được lưu chung tự động.</span>'
+        + '<button type="button" id="cmtGuideOpen">Mở khung nhận xét</button>';
+      notice.insertAdjacentElement("afterend", bar);
+      $("cmtGuideOpen").addEventListener("click", () => openDrawer());
+    }
+
+    const navWrap = document.querySelector(".pagenav .wrap");
+    if (navWrap) {
+      const tools = document.createElement("div");
+      tools.className = "cmt-nav-tools";
+      tools.innerHTML = '<button type="button" class="cmt-nav-btn" id="cmtNavPin" title="Click vào bất kỳ vị trí nào trên trang để ghim nhận xét">📌 Ghim nhận xét</button>'
+        + '<button type="button" class="cmt-nav-btn primary" id="cmtNavOpen">💬 Nhận xét <span class="cmt-badge" id="cmtNavCount">0</span></button>';
+      navWrap.appendChild(tools);
+      $("cmtNavPin").addEventListener("click", () => togglePinMode());
+      $("cmtNavOpen").addEventListener("click", () => toggleDrawer());
+    }
+
+    const pageFilterSel = $("cmtPageFilter");
+    document.querySelectorAll("section.pg").forEach((pg, pi) => {
+      const pid = pg.id || ("p" + (pi + 1));
+      const noEl = pg.querySelector(".pg-meta .no");
+      const h2El = pg.querySelector(".pg-meta h2");
+      const pLabel = (h2El ? h2El.textContent.trim() : pid);
+      const fullLabel = (noEl ? noEl.textContent.trim().split("·")[0].trim() + " · " : "") + pLabel;
+      PAGE_META[pid] = { id: pid, label: fullLabel, el: pg };
+
+      const opt = document.createElement("option");
+      opt.value = pid;
+      opt.textContent = fullLabel;
+      pageFilterSel.appendChild(opt);
+
+      const canvas = pg.querySelector(".canvas");
+      if (canvas) {
+        canvas.dataset.pageId = pid;
+        canvas.addEventListener("click", ev => onCanvasClick(ev, pid, canvas));
+      }
+
+      pg.querySelectorAll(".card").forEach((card, ci) => {
+        const cid = `card-${pid}-${ci}`;
+        const h3 = card.querySelector(".card-h h3");
+        const lbl = card.querySelector(".card-h .lbl");
+        let title = "";
+        if (h3) {
+          const clone = h3.cloneNode(true);
+          clone.querySelectorAll(".d").forEach(x => x.remove());
+          title = clone.textContent.trim();
+        } else if (lbl) {
+          title = lbl.textContent.trim();
+        } else {
+          title = "Khối #" + (ci + 1);
+        }
+        card.dataset.cid = cid;
+        CARD_META[cid] = { id: cid, page_id: pid, page_label: fullLabel, label: title, el: card };
+
+        const ch = card.querySelector(".card-h");
+        if (ch) {
+          const right = document.createElement("div");
+          right.className = "card-h-right";
+          const srcEl = ch.querySelector(".src");
+          if (srcEl) right.appendChild(srcEl);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cmt-card-btn";
+          btn.dataset.cid = cid;
+          btn.title = "Góp ý cho mục: " + title;
+          btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="n"></span>';
+          btn.addEventListener("click", ev => {
+            ev.stopPropagation();
+            if (pinMode) return;
+            openCardComment(cid);
+          });
+          right.appendChild(btn);
+          ch.appendChild(right);
+        }
+      });
+    });
+  }
+
+  function openCardComment(cid){
+    const meta = CARD_META[cid];
+    if (!meta) return;
+    setComposeTarget({
+      page_id: meta.page_id,
+      page_label: meta.page_label,
+      target_id: meta.id,
+      target_label: meta.label
+    });
+    pageFilter = meta.page_id;
+    $("cmtPageFilter").value = pageFilter;
+    openDrawer();
+    renderAll();
+    $("cmtNewBody").focus();
+  }
+
+  function setComposeTarget(t){
+    composeTarget = t;
+    const text = t.target_label ? `${t.page_label} › ${t.target_label}` : (t.page_id !== "general" ? t.page_label : "Nhận xét chung toàn báo cáo");
+    $("cmtTargetText").textContent = text;
+    $("cmtClearTarget").style.display = (t.target_id || t.page_id !== "general") ? "inline" : "none";
+  }
+
+  // 2. Pin Mode
+  function togglePinMode(force){
+    pinMode = typeof force === "boolean" ? force : !pinMode;
+    document.body.classList.toggle("cmt-pin-mode", pinMode);
+    const navPin = $("cmtNavPin");
+    if (navPin) navPin.classList.toggle("active", pinMode);
+    if (pinMode) {
+      closeDrawer();
+      closePinPop();
+    } else {
+      closePinPop();
+    }
+  }
+
+  function onCanvasClick(ev, pid, canvas){
+    if (!pinMode) return;
+    if (ev.target.closest(".cmt-pin")) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const rect = canvas.getBoundingClientRect();
+    const px = Math.max(2, Math.min(98, ((ev.clientX - rect.left) / rect.width) * 100));
+    const py = Math.max(2, Math.min(98, ((ev.clientY - rect.top) / rect.height) * 100));
+    const cardEl = ev.target.closest(".card");
+    const cid = cardEl ? (cardEl.dataset.cid || "") : "";
+    const cMeta = cid ? CARD_META[cid] : null;
+    const pMeta = PAGE_META[pid] || { label: pid };
+
+    pendingPin = {
+      page_id: pid,
+      page_label: pMeta.label,
+      target_id: cid,
+      target_label: cMeta ? cMeta.label : "Vị trí ghim trên trang",
+      pin_x: Math.round(px * 100) / 100,
+      pin_y: Math.round(py * 100) / 100
+    };
+    showDraftPin(canvas, pendingPin.pin_x, pendingPin.pin_y);
+    openPinPop(ev.clientX, ev.clientY);
+  }
+
+  function showDraftPin(canvas, x, y){
+    document.querySelectorAll(".cmt-pin.draft").forEach(el => el.remove());
+    const el = document.createElement("div");
+    el.className = "cmt-pin draft";
+    el.style.left = x + "%";
+    el.style.top = y + "%";
+    el.textContent = "+";
+    canvas.appendChild(el);
+  }
+
+  function openPinPop(clientX, clientY){
+    const pop = $("cmtPinPop");
+    $("cmtPinLoc").textContent = pendingPin.page_label + (pendingPin.target_label ? " › " + pendingPin.target_label : "");
+    const needName = !user.name;
+    $("cmtPinWho").style.display = needName ? "block" : "none";
+    if (needName) $("cmtPinAuthor").value = "";
+    $("cmtPinBody").value = "";
+    pop.classList.add("open");
+
+    const pw = pop.offsetWidth || 320;
+    const ph = pop.offsetHeight || 220;
+    let left = clientX + 16;
+    let top = clientY - 24;
+    if (left + pw > window.innerWidth - 12) left = Math.max(12, clientX - pw - 16);
+    if (top + ph > window.innerHeight - 12) top = Math.max(12, window.innerHeight - ph - 12);
+    if (top < 60) top = 60;
+    pop.style.left = left + "px";
+    pop.style.top = top + "px";
+    (needName ? $("cmtPinAuthor") : $("cmtPinBody")).focus();
+  }
+
+  function closePinPop(){
+    $("cmtPinPop").classList.remove("open");
+    document.querySelectorAll(".cmt-pin.draft").forEach(el => el.remove());
+    pendingPin = null;
+  }
+
+  // 3. API Calls
+  async function api(method, path, body){
+    const opts = { method, headers: { "Content-Type": "application/json" } };
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    const res = await fetch(API_BASE + path, opts);
+    const data = await res.json().catch(() => ({ ok: false, error: "Phản hồi không hợp lệ" }));
+    if (!res.ok || !data.ok) throw new Error(data.error || ("Lỗi HTTP " + res.status));
+    return data;
+  }
+
+  async function fetchComments(silent){
+    if (loading) return;
+    loading = true;
+    if (!silent) $("cmtSyncStat").textContent = "Đang đồng bộ...";
+    try {
+      const data = await api("GET", "/api/comments?doc=" + encodeURIComponent(DOC_ID));
+      comments = Array.isArray(data.comments) ? data.comments : [];
+      const pad = n => String(n).padStart(2, "0");
+      const now = new Date();
+      $("cmtSyncStat").textContent = `Đã đồng bộ lúc ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      renderAll();
+    } catch (e) {
+      $("cmtSyncStat").textContent = "Không kết nối được máy chủ";
+      if (!silent) toast("Không tải được nhận xét: " + e.message, true);
+    } finally {
+      loading = false;
+    }
+  }
+
+  function ensureUserName(inputOverride){
+    if (inputOverride && inputOverride.trim()) {
+      user.name = inputOverride.trim().slice(0, 80);
+      saveUser(user);
+      return true;
+    }
+    if (user.name) return true;
+    $("cmtUserForm").classList.add("open");
+    $("cmtNameIn").focus();
+    toast("Vui lòng nhập tên của bạn trước khi gửi nhận xét", true);
+    return false;
+  }
+
+  async function createComment(payload){
+    const data = await api("POST", "/api/comments", {
+      doc_id: DOC_ID,
+      author: user.name,
+      role: user.role || "",
+      ...payload
+    });
+    comments.push(data.comment);
+    renderAll();
+    return data.comment;
+  }
+
+  async function updateComment(id, patch){
+    const data = await api("PATCH", "/api/comments/" + encodeURIComponent(id), patch);
+    const idx = comments.findIndex(c => c.id === id);
+    if (idx >= 0) comments[idx] = data.comment;
+    renderAll();
+    return data.comment;
+  }
+
+  async function deleteComment(id){
+    await api("DELETE", "/api/comments/" + encodeURIComponent(id));
+    comments = comments.filter(c => c.id !== id && c.parent_id !== id);
+    renderAll();
+  }
+
+  // 4. Render Pins, Card Badges, and Drawer List
+  function getThreads(){
+    const roots = comments.filter(c => !c.parent_id);
+    const byParent = {};
+    comments.filter(c => c.parent_id).forEach(r => {
+      (byParent[r.parent_id] ||= []).push(r);
+    });
+    return roots.map((r, i) => ({ ...r, seq: i + 1, replies: byParent[r.id] || [] }));
+  }
+
+  function renderAll(){
+    const threads = getThreads();
+    const openThreads = threads.filter(t => !t.resolved);
+    const doneThreads = threads.filter(t => t.resolved);
+
+    // Update counts
+    const openCnt = openThreads.length;
+    $("cmtFabCount").textContent = openCnt;
+    const navCnt = $("cmtNavCount");
+    if (navCnt) navCnt.textContent = openCnt;
+    $("cmtCntOpen").textContent = openCnt;
+    $("cmtCntDone").textContent = doneThreads.length;
+    $("cmtCntAll").textContent = threads.length;
+
+    // Update card buttons
+    const cardOpenMap = {};
+    openThreads.forEach(t => { if (t.target_id) cardOpenMap[t.target_id] = (cardOpenMap[t.target_id] || 0) + 1; });
+    document.querySelectorAll(".cmt-card-btn").forEach(btn => {
+      const n = cardOpenMap[btn.dataset.cid] || 0;
+      btn.classList.toggle("has-c", n > 0);
+      btn.querySelector(".n").textContent = n > 0 ? String(n) : "";
+    });
+
+    // Render pins on canvases
+    document.querySelectorAll(".cmt-pin:not(.draft)").forEach(el => el.remove());
+    threads.forEach(t => {
+      if (t.pin_x == null || t.pin_y == null) return;
+      if (statusFilter === "open" && t.resolved) return;
+      if (statusFilter === "resolved" && !t.resolved) return;
+      const pMeta = PAGE_META[t.page_id];
+      const canvas = pMeta && pMeta.el.querySelector(".canvas");
+      if (!canvas) return;
+      const pin = document.createElement("button");
+      pin.type = "button";
+      pin.className = "cmt-pin" + (t.resolved ? " resolved" : "") + (isBoss(t.role) ? " boss" : "") + (activeFocusId === t.id ? " active" : "");
+      pin.style.left = t.pin_x + "%";
+      pin.style.top = t.pin_y + "%";
+      pin.textContent = String(t.seq);
+      pin.title = `#${t.seq} · ${t.author}: ${t.body.slice(0, 120)}`;
+      pin.addEventListener("click", ev => {
+        ev.stopPropagation();
+        if (pinMode) togglePinMode(false);
+        focusThreadInDrawer(t.id);
+      });
+      canvas.appendChild(pin);
+    });
+
+    // Render drawer list
+    const filtered = threads.filter(t => {
+      if (statusFilter === "open" && t.resolved) return false;
+      if (statusFilter === "resolved" && !t.resolved) return false;
+      if (pageFilter !== "all" && t.page_id !== pageFilter) return false;
+      return true;
+    }).reverse(); // mới nhất lên trên
+
+    const list = $("cmtList");
+    if (!filtered.length) {
+      list.innerHTML = '<div class="cmt-empty"><b>Chưa có nhận xét nào ở mục này</b>'
+        + 'Bấm biểu tượng 💬 trên bất kỳ khối báo cáo nào, chọn <b>📌 Ghim</b> để chấm trực tiếp lên layout, hoặc gõ nhận xét ngay phía trên.</div>';
+      return;
+    }
+
+    list.innerHTML = filtered.map(t => {
+      const bossCls = isBoss(t.role) ? " boss" : "";
+      const locText = t.target_label ? `${t.page_label} › ${t.target_label}` : t.page_label;
+      const pinBadge = (t.pin_x != null && t.pin_y != null) ? `<span class="cmt-pin-num">#${t.seq}</span>` : "";
+      const repliesHtml = t.replies.length ? ('<div class="cmt-replies">' + t.replies.map(r => `
+        <div class="cmt-reply" data-rid="${esc(r.id)}">
+          <div class="cmt-author-line">
+            <span class="cmt-author">${esc(r.author)}</span>
+            ${r.role ? `<span class="cmt-role-tag${isBoss(r.role) ? ' boss' : ''}">${esc(r.role)}</span>` : ""}
+            <span class="cmt-time">${esc(fmtTime(r.created_at))}</span>
+          </div>
+          <div class="cmt-body">${esc(r.body)}</div>
+          <div style="margin-top:4px;display:flex;gap:10px">
+            <button type="button" class="cmt-act del" data-action="del" data-id="${esc(r.id)}">Xóa</button>
+          </div>
+        </div>`).join("") + '</div>') : "";
+
+      return `<article class="cmt-item${t.resolved ? ' resolved' : ''}${activeFocusId === t.id ? ' focused' : ''}" data-tid="${esc(t.id)}">
+        <div class="cmt-item-top">
+          <div class="cmt-av${bossCls}">${esc(initials(t.author))}</div>
+          <div class="cmt-meta">
+            <div class="cmt-author-line">
+              <span class="cmt-author">${esc(t.author)}</span>
+              ${t.role ? `<span class="cmt-role-tag${bossCls}">${esc(t.role)}</span>` : ""}
+              <span class="cmt-time">${esc(fmtTime(t.created_at))}</span>
+            </div>
+            <button type="button" class="cmt-loc" data-action="jump" data-id="${esc(t.id)}" title="Cuộn tới vị trí này trên báo cáo">
+              ${pinBadge}<span>${esc(locText)}</span>
+            </button>
+          </div>
+        </div>
+        <div class="cmt-body">${esc(t.body)}</div>
+        ${repliesHtml}
+        <div class="cmt-acts">
+          <button type="button" class="cmt-act" data-action="reply" data-id="${esc(t.id)}">↩ Trả lời${t.replies.length ? ` (${t.replies.length})` : ""}</button>
+          <button type="button" class="cmt-act ${t.resolved ? '' : 'ok'}" data-action="toggle-resolve" data-id="${esc(t.id)}">${t.resolved ? '↺ Mở lại' : '✓ Đã xử lý'}</button>
+          <button type="button" class="cmt-act" data-action="edit" data-id="${esc(t.id)}">✎ Sửa</button>
+          <button type="button" class="cmt-act del" data-action="del" data-id="${esc(t.id)}">Xóa</button>
+        </div>
+        <div class="cmt-slot" data-slot="${esc(t.id)}"></div>
+      </article>`;
+    }).join("");
+  }
+
+  function jumpToThread(t){
+    if (!t) return;
+    activeFocusId = t.id;
+    let targetEl = null;
+    if (t.target_id && CARD_META[t.target_id]) targetEl = CARD_META[t.target_id].el;
+    else if (PAGE_META[t.page_id]) targetEl = PAGE_META[t.page_id].el;
+    if (targetEl) {
+      targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (targetEl.classList.contains("card")) {
+        targetEl.classList.remove("cmt-flash");
+        void targetEl.offsetWidth;
+        targetEl.classList.add("cmt-flash");
+        setTimeout(() => targetEl.classList.remove("cmt-flash"), 1900);
+      }
+    }
+    if (window.innerWidth < 900) closeDrawer();
+    renderAll();
+  }
+
+  function focusThreadInDrawer(id){
+    const t = comments.find(c => c.id === id);
+    if (!t) return;
+    activeFocusId = id;
+    if (t.resolved && statusFilter === "open") statusFilter = "all";
+    if (pageFilter !== "all" && pageFilter !== t.page_id) pageFilter = "all";
+    syncFilterControls();
+    openDrawer();
+    renderAll();
+    const card = document.querySelector(`.cmt-item[data-tid="${CSS.escape(id)}"]`);
+    if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function syncFilterControls(){
+    document.querySelectorAll("#cmtStatusTabs button").forEach(b => b.classList.toggle("on", b.dataset.st === statusFilter));
+    $("cmtPageFilter").value = pageFilter;
+  }
+
+  // 5. Drawer open/close
+  function openDrawer(){
+    if (pinMode) togglePinMode(false);
+    document.body.classList.add("cmt-drawer-open");
+  }
+  function closeDrawer(){
+    document.body.classList.remove("cmt-drawer-open");
+  }
+  function toggleDrawer(){
+    document.body.classList.contains("cmt-drawer-open") ? closeDrawer() : openDrawer();
+  }
+
+  // 6. Export Markdown summary
+  function copyMarkdownSummary(){
+    const threads = getThreads();
+    if (!threads.length) { toast("Chưa có nhận xét nào để copy"); return; }
+    const lines = ["# Tổng hợp Nhận xét · Template Dashboard SEO & GEO (v1.0)", ""];
+    threads.forEach(t => {
+      const st = t.resolved ? "[x]" : "[ ]";
+      const loc = t.target_label ? `${t.page_label} › ${t.target_label}` : t.page_label;
+      lines.push(`- ${st} **#${t.seq} (${loc})** — *${t.author}${t.role ? ' · ' + t.role : ''}*: ${t.body.replace(/\n+/g, " ")}`);
+      t.replies.forEach(r => {
+        lines.push(`  - ↳ *${r.author}*: ${r.body.replace(/\n+/g, " ")}`);
+      });
+    });
+    const text = lines.join("\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => toast("Đã copy toàn bộ nhận xét (Markdown)")).catch(() => toast("Không thể copy tự động", true));
+    } else {
+      prompt("Copy nội dung nhận xét:", text);
+    }
+  }
+
+  // 7. Wire events
+  function bindEvents(){
+    $("cmtFab").addEventListener("click", openDrawer);
+    $("cmtBackdrop").addEventListener("click", closeDrawer);
+    $("cmtCloseBtn").addEventListener("click", closeDrawer);
+    $("cmtRefreshBtn").addEventListener("click", () => fetchComments(false));
+    $("cmtExportBtn").addEventListener("click", copyMarkdownSummary);
+    $("cmtDrawerPinBtn").addEventListener("click", () => togglePinMode(true));
+    $("cmtExitPin").addEventListener("click", () => togglePinMode(false));
+
+    $("cmtEditUserBtn").addEventListener("click", () => {
+      const f = $("cmtUserForm");
+      f.classList.toggle("open");
+      if (f.classList.contains("open")) $("cmtNameIn").focus();
+    });
+    $("cmtRoleChips").addEventListener("click", ev => {
+      const btn = ev.target.closest(".cmt-role-chip");
+      if (!btn) return;
+      user.role = btn.dataset.role || "";
+      document.querySelectorAll("#cmtRoleChips .cmt-role-chip").forEach(b => b.classList.toggle("on", b === btn));
+    });
+    $("cmtSaveUserBtn").addEventListener("click", () => {
+      const nm = $("cmtNameIn").value.trim();
+      if (!nm) { toast("Vui lòng nhập tên", true); $("cmtNameIn").focus(); return; }
+      user.name = nm.slice(0, 80);
+      saveUser(user);
+      $("cmtUserForm").classList.remove("open");
+      toast("Đã lưu tên: " + user.name);
+    });
+    $("cmtNameIn").addEventListener("keydown", ev => { if (ev.key === "Enter") $("cmtSaveUserBtn").click(); });
+
+    $("cmtStatusTabs").addEventListener("click", ev => {
+      const btn = ev.target.closest("button[data-st]");
+      if (!btn) return;
+      statusFilter = btn.dataset.st;
+      syncFilterControls();
+      renderAll();
+    });
+    $("cmtPageFilter").addEventListener("change", ev => {
+      pageFilter = ev.target.value;
+      if (pageFilter !== "all" && pageFilter !== "general" && !composeTarget.target_id) {
+        const pm = PAGE_META[pageFilter];
+        if (pm) setComposeTarget({ page_id: pm.id, page_label: pm.label, target_id: "", target_label: "" });
+      } else if (pageFilter === "general" && !composeTarget.target_id) {
+        setComposeTarget({ page_id: "general", page_label: "Nhận xét chung", target_id: "", target_label: "" });
+      }
+      renderAll();
+    });
+
+    $("cmtClearTarget").addEventListener("click", () => {
+      setComposeTarget({ page_id: "general", page_label: "Nhận xét chung", target_id: "", target_label: "" });
+    });
+
+    // Gửi nhận xét từ Drawer
+    async function submitMain(){
+      if (!ensureUserName()) return;
+      const bodyEl = $("cmtNewBody");
+      const text = bodyEl.value.trim();
+      if (!text) { toast("Vui lòng nhập nội dung góp ý", true); bodyEl.focus(); return; }
+      const btn = $("cmtSendBtn");
+      btn.disabled = true; btn.textContent = "Đang lưu...";
+      try {
+        const c = await createComment({ ...composeTarget, body: text });
+        bodyEl.value = "";
+        activeFocusId = c.id;
+        if (statusFilter === "resolved") { statusFilter = "open"; syncFilterControls(); renderAll(); }
+        toast("Đã lưu nhận xét ✓");
+      } catch (e) {
+        toast("Lỗi lưu nhận xét: " + e.message, true);
+      } finally {
+        btn.disabled = false; btn.textContent = "Gửi nhận xét";
+      }
+    }
+    $("cmtSendBtn").addEventListener("click", submitMain);
+    $("cmtNewBody").addEventListener("keydown", ev => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") { ev.preventDefault(); submitMain(); }
+    });
+
+    // Gửi nhận xét từ Pin Popover
+    async function submitPin(){
+      if (!pendingPin) return;
+      const nameInput = $("cmtPinWho").style.display !== "none" ? $("cmtPinAuthor").value : "";
+      if (!ensureUserName(nameInput)) {
+        if ($("cmtPinWho").style.display !== "none") $("cmtPinAuthor").focus();
+        return;
+      }
+      const text = $("cmtPinBody").value.trim();
+      if (!text) { toast("Vui lòng nhập nội dung góp ý", true); $("cmtPinBody").focus(); return; }
+      const btn = $("cmtPinSubmit");
+      btn.disabled = true; btn.textContent = "Đang lưu...";
+      try {
+        const c = await createComment({ ...pendingPin, body: text });
+        activeFocusId = c.id;
+        closePinPop();
+        togglePinMode(false);
+        toast("Đã ghim nhận xét ✓");
+      } catch (e) {
+        toast("Lỗi lưu ghim: " + e.message, true);
+      } finally {
+        btn.disabled = false; btn.textContent = "Gửi ghim";
+      }
+    }
+    $("cmtPinSubmit").addEventListener("click", submitPin);
+    $("cmtPinCancel").addEventListener("click", closePinPop);
+    $("cmtPinBody").addEventListener("keydown", ev => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") { ev.preventDefault(); submitPin(); }
+    });
+
+    // Actions trong danh sách comment (delegation)
+    $("cmtList").addEventListener("click", async ev => {
+      const btn = ev.target.closest("[data-action]");
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      const item = comments.find(c => c.id === id);
+
+      if (action === "jump") {
+        jumpToThread(item);
+        return;
+      }
+      if (action === "toggle-resolve" && item) {
+        try {
+          await updateComment(id, { resolved: !item.resolved });
+          toast(item.resolved ? "Đã mở lại nhận xét" : "Đã đánh dấu xử lý ✓");
+        } catch (e) { toast("Lỗi cập nhật: " + e.message, true); }
+        return;
+      }
+      if (action === "del" && item) {
+        if (!confirm("Xóa nhận xét này?")) return;
+        try {
+          await deleteComment(id);
+          toast("Đã xóa nhận xét");
+        } catch (e) { toast("Lỗi xóa: " + e.message, true); }
+        return;
+      }
+      if (action === "reply" && item) {
+        const slot = document.querySelector(`.cmt-slot[data-slot="${CSS.escape(id)}"]`);
+        if (!slot) return;
+        if (slot.dataset.mode === "reply") { slot.innerHTML = ""; slot.dataset.mode = ""; return; }
+        slot.dataset.mode = "reply";
+        slot.innerHTML = `<div class="cmt-reply-box">
+          <textarea class="cmt-textarea" rows="2" placeholder="Viết câu trả lời..." maxlength="4000"></textarea>
+          <div class="cmt-compose-foot" style="margin-top:2px">
+            <button type="button" class="cmt-btn" data-cancel-slot="1">Hủy</button>
+            <button type="button" class="cmt-btn primary" data-send-reply="${esc(id)}">Gửi trả lời</button>
+          </div>
+        </div>`;
+        const ta = slot.querySelector("textarea");
+        ta.focus();
+        ta.addEventListener("keydown", ke => {
+          if ((ke.metaKey || ke.ctrlKey) && ke.key === "Enter") { ke.preventDefault(); slot.querySelector("[data-send-reply]").click(); }
+        });
+        return;
+      }
+      if (action === "edit" && item) {
+        const slot = document.querySelector(`.cmt-slot[data-slot="${CSS.escape(id)}"]`);
+        if (!slot) return;
+        if (slot.dataset.mode === "edit") { slot.innerHTML = ""; slot.dataset.mode = ""; return; }
+        slot.dataset.mode = "edit";
+        slot.innerHTML = `<div class="cmt-edit-box">
+          <textarea class="cmt-textarea" rows="3" maxlength="4000"></textarea>
+          <div class="cmt-compose-foot" style="margin-top:2px">
+            <button type="button" class="cmt-btn" data-cancel-slot="1">Hủy</button>
+            <button type="button" class="cmt-btn primary" data-save-edit="${esc(id)}">Lưu sửa</button>
+          </div>
+        </div>`;
+        const ta = slot.querySelector("textarea");
+        ta.value = item.body;
+        ta.focus();
+        return;
+      }
+    });
+
+    // Slot buttons (submit reply / save edit / cancel)
+    $("cmtList").addEventListener("click", async ev => {
+      if (ev.target.dataset.cancelSlot) {
+        const slot = ev.target.closest(".cmt-slot");
+        if (slot) { slot.innerHTML = ""; slot.dataset.mode = ""; }
+        return;
+      }
+      const replyId = ev.target.dataset.sendReply;
+      if (replyId) {
+        if (!ensureUserName()) return;
+        const slot = ev.target.closest(".cmt-slot");
+        const ta = slot.querySelector("textarea");
+        const text = ta.value.trim();
+        if (!text) { toast("Vui lòng nhập nội dung trả lời", true); ta.focus(); return; }
+        const parent = comments.find(c => c.id === replyId);
+        ev.target.disabled = true; ev.target.textContent = "Đang lưu...";
+        try {
+          await createComment({
+            parent_id: replyId,
+            page_id: parent ? parent.page_id : "general",
+            page_label: parent ? parent.page_label : "Nhận xét chung",
+            target_id: parent ? parent.target_id : "",
+            target_label: parent ? parent.target_label : "",
+            body: text
+          });
+          toast("Đã gửi trả lời ✓");
+        } catch (e) { toast("Lỗi gửi trả lời: " + e.message, true); }
+        return;
+      }
+      const editId = ev.target.dataset.saveEdit;
+      if (editId) {
+        const slot = ev.target.closest(".cmt-slot");
+        const ta = slot.querySelector("textarea");
+        const text = ta.value.trim();
+        if (!text) { toast("Nội dung không được để trống", true); ta.focus(); return; }
+        ev.target.disabled = true; ev.target.textContent = "Đang lưu...";
+        try {
+          await updateComment(editId, { body: text });
+          toast("Đã cập nhật nhận xét ✓");
+        } catch (e) { toast("Lỗi cập nhật: " + e.message, true); }
+      }
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener("keydown", ev => {
+      if (ev.key === "Escape") {
+        if ($("cmtPinPop").classList.contains("open")) closePinPop();
+        else if (pinMode) togglePinMode(false);
+        else if (document.body.classList.contains("cmt-drawer-open")) closeDrawer();
+      }
+    });
+  }
+
+  // Init
+  setupAnchors();
+  renderUserBar();
+  bindEvents();
+  fetchComments(false);
+
+  // Tự đồng bộ nhẹ mỗi 15 giây khi tab đang mở và không đang mở ô sửa/trả lời
+  setInterval(() => {
+    if (document.visibilityState !== "visible") return;
+    const active = document.activeElement;
+    if (active && active.closest("#cmtList")) return;
+    if (document.querySelector(".cmt-slot[data-mode='reply'], .cmt-slot[data-mode='edit']")) return;
+    fetchComments(true);
+  }, 15000);
+})();
+</script>
+
 </body>
 </html>
